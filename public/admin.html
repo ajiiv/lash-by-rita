@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#fdf8f5" />
+<title>Bookings · Lash by Rita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Pinyon+Script&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cream: #fdf8f5; --paper: #fff; --blush: #f8e9ea; --petal: #f1d6dc;
+    --rose: #d16b8f; --plum: #4b2142; --plum-2: #6a3460; --mauve: #8b6c83;
+    --line: rgba(75, 33, 66, 0.1); --line-strong: rgba(75, 33, 66, 0.2);
+    --ok-bg: #e5f4ec; --ok: #2f7a52; --warn-bg: #fdf1e2; --warn: #9a5b12; --off-bg: #f1edf0; --off: #8b7f88;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --serif: "Cormorant Garamond", Georgia, serif;
+    --script: "Pinyon Script", cursive;
+    --sans: "DM Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--plum); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  .wrap { width: min(860px, 100% - 32px); margin-inline: auto; }
+  :focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; border-radius: 10px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 20px; border: 0; border-radius: 999px;
+    font: 500 14px/1 var(--sans); text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: transform 160ms var(--ease-out), background-color 200ms ease, opacity 200ms ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn[disabled] { opacity: 0.5; pointer-events: none; }
+  .btn-primary { background: var(--plum); color: var(--cream); }
+  .btn-ghost { background: var(--paper); color: var(--plum); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .btn-sm { height: 36px; padding: 0 14px; font-size: 13px; }
+  .btn-ok { background: var(--plum); color: var(--cream); }
+  .btn-cancel { background: transparent; color: var(--mauve); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover, .btn-ok:hover { background: var(--plum-2); }
+    .btn-ghost:hover, .btn-cancel:hover { background: var(--blush); }
+  }
+
+  header { position: sticky; top: 0; z-index: 5; background: rgba(253, 248, 245, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; }
+  .logo { font-family: var(--script); font-size: 30px; text-decoration: none; color: var(--plum); padding-top: 4px; }
+  .logo span { color: var(--rose); }
+  .head-actions { display: flex; gap: 8px; }
+
+  /* login */
+  .login { min-height: calc(100dvh - 64px); display: grid; place-items: center; padding: 24px 0; }
+  .card { width: min(380px, 100%); background: var(--paper); border-radius: 28px; padding: 32px 28px; box-shadow: 0 30px 60px -28px rgba(75, 33, 66, 0.3), inset 0 0 0 1px var(--line); }
+  .card h1 { font-family: var(--serif); font-weight: 400; font-size: 34px; margin: 0 0 4px; }
+  .card p { color: var(--mauve); margin: 0 0 22px; font-size: 15px; }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--plum-2); margin-bottom: 8px; }
+  input[type="password"] {
+    width: 100%; height: 50px; padding: 0 16px; border: 0; border-radius: 14px;
+    background: var(--cream); color: var(--plum); font: 16px var(--sans);
+    box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 200ms ease;
+  }
+  input[type="password"]:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--rose), 0 0 0 4px rgba(209, 107, 143, 0.12); }
+  .card .btn { width: 100%; margin-top: 14px; height: 50px; }
+  .err { color: #c2413f; font-size: 14px; margin-top: 10px; min-height: 21px; }
+
+  /* dashboard */
+  .dash { padding: 28px 0 80px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+  .stat { background: var(--paper); border-radius: 20px; padding: 16px 18px; box-shadow: inset 0 0 0 1px var(--line); }
+  .stat small { color: var(--mauve); font-size: 13px; }
+  .stat strong { display: block; font-family: var(--serif); font-weight: 500; font-size: 34px; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+  .seg button { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--mauve); font: 500 13px var(--sans); cursor: pointer; transition: background-color 200ms ease, color 200ms ease; }
+  .seg button[aria-pressed="true"] { background: var(--plum); color: var(--cream); }
+  .updated { font-size: 13px; color: var(--mauve); }
+
+  .day { margin-bottom: 22px; }
+  .day h2 { font-family: var(--serif); font-weight: 500; font-size: 22px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 10px; }
+  .day h2 small { font-family: var(--sans); font-size: 13px; color: var(--mauve); font-weight: 400; }
+  .bk {
+    display: grid; grid-template-columns: 74px 1fr auto; gap: 4px 16px; align-items: center;
+    background: var(--paper); border-radius: 20px; padding: 16px 18px; margin-bottom: 8px;
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: opacity 200ms ease;
+  }
+  .bk.cancelled { opacity: 0.55; }
+  .bk .t { font-family: var(--serif); font-size: 22px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; grid-row: span 2; }
+  .bk .who { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .bk .meta { color: var(--mauve); font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+  .bk .meta a { color: var(--rose); text-decoration: none; font-variant-numeric: tabular-nums; }
+  .bk .note { grid-column: 2 / -1; font-size: 14px; background: var(--cream); border-radius: 12px; padding: 8px 12px; color: var(--plum-2); font-style: italic; overflow-wrap: anywhere; }
+  .bk .side { grid-row: span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .bk .actions { display: flex; gap: 6px; }
+  .pill { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+  .pill.pending { background: var(--warn-bg); color: var(--warn); }
+  .pill.confirmed { background: var(--ok-bg); color: var(--ok); }
+  .pill.cancelled { background: var(--off-bg); color: var(--off); }
+  @media (max-width: 600px) {
+    .bk { grid-template-columns: 1fr auto; }
+    .bk .t { grid-row: auto; font-size: 20px; }
+    .bk .side { grid-row: 1; grid-column: 2; }
+    .bk .actions { grid-column: 1 / -1; }
+    .bk .note { grid-column: 1 / -1; }
+    .side .actions { display: none; }
+    .bk .actions.m { display: flex; grid-column: 1 / -1; margin-top: 6px; }
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .stat strong { font-size: 28px; }
+  }
+  @media (min-width: 601px) { .bk .actions.m { display: none; } }
+  .empty { text-align: center; color: var(--mauve); font-style: italic; padding: 48px 0; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 20;
+    transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    padding: 12px 20px; border-radius: 999px; background: var(--plum); color: var(--cream); font-size: 14px;
+    transition: transform 400ms ease, opacity 400ms ease;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active { transform: none; }
+    .toast, .toast.show { transform: translate(-50%, 0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="/">Lash <span>by</span> Rita</a>
+    <div class="head-actions" id="headActions" hidden>
+      <button class="btn btn-ghost btn-sm" id="refresh" type="button">Refresh</button>
+      <button class="btn btn-ghost btn-sm" id="logout" type="button">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="login wrap" id="loginView">
+    <form class="card" id="loginForm">
+      <h1>Hello, Rita</h1>
+      <p>Enter your password to see your bookings.</p>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required />
+      <button class="btn btn-primary" type="submit" id="loginBtn">Open bookings</button>
+      <div class="err" id="loginErr" role="alert"></div>
+    </form>
+  </section>
+
+  <section class="dash wrap" id="dashView" hidden>
+    <div class="stats">
+      <div class="stat"><small>Waiting to confirm</small><strong id="stPending">0</strong></div>
+      <div class="stat"><small>Today</small><strong id="stToday">0</strong></div>
+      <div class="stat"><small>Expected</small><strong id="stMoney">₦0</strong></div>
+    </div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" data-scope="upcoming" aria-pressed="true">Upcoming</button>
+        <button type="button" data-scope="all" aria-pressed="false">All</button>
+      </div>
+      <span class="updated" id="updated"></span>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const KEY = "lashbyrita.admin";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const naira = (n) => "₦" + n.toLocaleString("en-NG");
+  const fmtTime = (t) => { const h = Number(t.slice(0, 2)); return `${((h + 11) % 12) + 1}:00 ${h < 12 ? "AM" : "PM"}`; };
+  const fmtDay = (k) => new Date(k + "T00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+
+  let password = sessionStorage.getItem(KEY) || "";
+  let scope = "upcoming";
+
+  async function api(path, options = {}) {
+    let res;
+    try {
+      res = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${password}` },
+      });
+    } catch {
+      throw Object.assign(new Error("No connection to the server."), { status: 0 });
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.detail || "Something went wrong."), { status: res.status });
+    return data;
+  }
+
+  function show(view) {
+    $("#loginView").hidden = view !== "login";
+    $("#dashView").hidden = view !== "dash";
+    $("#headActions").hidden = view !== "dash";
+  }
+
+  /* login */
+  $("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    password = $("#pw").value;
+    $("#loginBtn").disabled = true;
+    $("#loginErr").textContent = "";
+    try {
+      await load();
+      sessionStorage.setItem(KEY, password);
+      show("dash");
+    } catch (err) {
+      $("#loginErr").textContent = err.message;
+      password = "";
+    } finally {
+      $("#loginBtn").disabled = false;
+    }
+  });
+
+  $("#logout").addEventListener("click", () => {
+    sessionStorage.removeItem(KEY);
+    password = "";
+    $("#pw").value = "";
+    show("login");
+    $("#pw").focus();
+  });
+
+  /* data */
+  let bookings = [];
+  async function load() {
+    const data = await api(`/api/admin/bookings?scope=${scope}`);
+    bookings = data.bookings;
+    render();
+    $("#updated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  async function refresh() {
+    try { await load(); }
+    catch (err) {
+      if (err.status === 401) { sessionStorage.removeItem(KEY); password = ""; show("login"); return; }
+      toast(err.message);
+    }
+  }
+
+  function render() {
+    const live = bookings.filter((b) => b.status !== "cancelled");
+    $("#stPending").textContent = live.filter((b) => b.status === "pending").length;
+    $("#stToday").textContent = live.filter((b) => b.date === todayKey()).length;
+    $("#stMoney").textContent = naira(live.reduce((sum, b) => sum + b.price, 0));
+
+    const list = $("#list");
+    list.innerHTML = "";
+    if (!bookings.length) {
+      list.innerHTML = `<div class="empty">No bookings yet. They'll show up here as soon as clients book.</div>`;
+      return;
+    }
+
+    const byDay = new Map();
+    bookings.forEach((b) => byDay.set(b.date, [...(byDay.get(b.date) || []), b]));
+    byDay.forEach((items, day) => {
+      const sec = document.createElement("div");
+      sec.className = "day";
+      const h = document.createElement("h2");
+      h.textContent = day === todayKey() ? "Today" : fmtDay(day);
+      const c = document.createElement("small");
+      const n = items.filter((b) => b.status !== "cancelled").length;
+      c.textContent = `${n} booking${n === 1 ? "" : "s"}`;
+      h.appendChild(c);
+      sec.appendChild(h);
+      items.forEach((b) => sec.appendChild(card(b)));
+      list.appendChild(sec);
+    });
+  }
+
+  function actionButtons(b) {
+    const wrap = document.createElement("div");
+    wrap.className = "actions";
+    const add = (label, cls, status) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `btn btn-sm ${cls}`;
+      btn.textContent = label;
+      btn.addEventListener("click", () => setStatus(b, status, btn));
+      wrap.appendChild(btn);
+    };
+    if (b.status === "pending") { add("Confirm", "btn-ok", "confirmed"); add("Cancel", "btn-cancel", "cancelled"); }
+    else if (b.status === "confirmed") add("Cancel", "btn-cancel", "cancelled");
+    else add("Restore", "btn-cancel", "pending");
+    return wrap;
+  }
+
+  function card(b) {
+    const el = document.createElement("div");
+    el.className = `bk ${b.status}`;
+    el.innerHTML = `
+      <div class="t"></div>
+      <div class="who"></div>
+      <div class="side"><span class="pill"></span></div>
+      <div class="meta"><span class="svc"></span> · <a class="tel"></a> · <a class="wa" target="_blank" rel="noopener">WhatsApp</a></div>`;
+    $(".t", el).textContent = fmtTime(b.time);
+    $(".who", el).textContent = b.name;
+    $(".pill", el).textContent = b.status;
+    $(".pill", el).classList.add(b.status);
+    $(".svc", el).textContent = `${b.service_name} · ${naira(b.price)} · ${b.id}`;
+    $(".tel", el).textContent = b.phone;
+    $(".tel", el).href = "tel:" + b.phone;
+    const msg = `Hi ${b.name.split(" ")[0]}! This is Rita from Lash by Rita. Confirming your ${b.service_name} set on ${fmtDay(b.date)} at ${fmtTime(b.time)}. See you at NH3 @ LH4 💕`;
+    $(".wa", el).href = `https://wa.me/234${b.phone.slice(1)}?text=${encodeURIComponent(msg)}`;
+    $(".side", el).appendChild(actionButtons(b));
+    if (b.note) {
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = b.note;
+      el.appendChild(note);
+    }
+    const m = actionButtons(b);
+    m.classList.add("m");
+    el.appendChild(m);
+    return el;
+  }
+
+  async function setStatus(b, status, btn) {
+    btn.disabled = true;
+    try {
+      const updated = await api(`/api/admin/bookings/${encodeURIComponent(b.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      Object.assign(b, updated);
+      render();
+      toast(status === "confirmed" ? `Confirmed ${b.name.split(" ")[0]}` : status === "cancelled" ? "Booking cancelled, slot is free again" : "Booking restored");
+    } catch (err) {
+      btn.disabled = false;
+      if (err.status === 401) { show("login"); return; }
+      toast(err.message);
+    }
+  }
+
+  $$(".seg button").forEach((btn) => btn.addEventListener("click", () => {
+    scope = btn.dataset.scope;
+    $$(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
+    refresh();
+  }));
+  $("#refresh").addEventListener("click", refresh);
+  // pick up new bookings when Rita comes back to the tab
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && password && !$("#dashView").hidden) refresh(); });
+
+  let toastTimer;
+  function toast(text) {
+    const t = $("#toast");
+    t.textContent = text; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  /* start */
+  if (password) {
+    load().then(() => show("dash")).catch(() => { sessionStorage.removeItem(KEY); password = ""; show("login"); });
+  } else {
+    show("login");
+    $("#pw").focus();
+  }
+})();
+</script>
+</body>
+</html>

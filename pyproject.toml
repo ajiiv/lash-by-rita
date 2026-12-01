@@ -1,0 +1,13 @@
+[project]
+name = "lash-by-rita"
+version = "0.1.0"
+description = "Lash by Rita booking site"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "psycopg[binary]>=3.2",
+    "uvicorn[standard]>=0.30",
+]
+
+[tool.vercel]
+entrypoint = "server.app:app"
