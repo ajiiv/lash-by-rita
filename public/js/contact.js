@@ -58,7 +58,7 @@
       if (!res || res.status !== "received") throw new Error("Your message couldn't be sent. Please try again.");
       const phone = normalizePhone(fields.phone.value);
       form.reset();
-      successText.textContent = `Rita will get back to you on ${phone}.`;
+      successText.textContent = `I'll get back to you on ${phone}.`;
       success.hidden = false;
       success.focus();
     } catch (err) {
@@ -67,7 +67,7 @@
     } finally {
       sending = false;
       btn.disabled = false; btn.classList.remove("loading"); btn.removeAttribute("aria-busy");
-      $(".btn-label", btn).textContent = "Send message";
+      $(".btn-label", btn).textContent = "Send";
     }
   });
 })();

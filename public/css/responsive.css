@@ -13,8 +13,6 @@
   .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .gallery .g-cta:nth-child(odd) { grid-column: auto; aspect-ratio: 4 / 5; min-height: 0; }
   .step { padding: 26px 24px 28px; }
-  .dates-wrap { margin: 0 -24px; }
-  .dates { padding-inline: 24px; scroll-padding-inline: 24px; }
   .contact { padding: 40px; }
   .contact-form { padding: 26px; }
   .dialog { padding: 36px 30px 26px; }

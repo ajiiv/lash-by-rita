@@ -147,6 +147,39 @@ for (const [name, vp] of sizes) {
   await page.waitForTimeout(300);
   check("empty booking is stopped in the browser", posted === 0 && (await page.textContent("#bookingError")).length > 0, await page.textContent("#bookingError"));
 
+  // month calendar
+  const cal = await page.evaluate(() => {
+    const days = [...document.querySelectorAll("#dates .date")];
+    const sundays = days.filter((b) => new Date(b.dataset.key + "T00:00:00Z").getUTCDay() === 0);
+    return {
+      title: document.querySelector("#calTitle").textContent,
+      days: days.length,
+      open: days.filter((b) => !b.disabled).length,
+      sundaysClosed: sundays.every((b) => b.disabled),
+      today: document.querySelectorAll("#dates .date.today").length,
+      tabStops: days.filter((b) => b.tabIndex === 0).length,
+      prevDisabled: document.querySelector("#calPrev").disabled,
+    };
+  });
+  check("calendar shows a month grid", /\d{4}/.test(cal.title) && cal.days >= 28 && cal.open > 0, `${cal.title}: ${cal.open} open days`);
+  check("calendar: Sundays closed, today marked", cal.sundaysClosed && cal.today === 1);
+  check("calendar: one Tab stop, can't go before this month", cal.tabStops === 1 && cal.prevDisabled);
+  const firstOpen = page.locator("#dates .date:not([disabled])").first();
+  await firstOpen.focus();
+  const k1 = await firstOpen.getAttribute("data-key");
+  await page.keyboard.press("ArrowRight");
+  const k2 = await page.evaluate(() => document.activeElement?.dataset.key);
+  check("calendar: arrow key moves to next open day", k2 && k2 > k1, `${k1} → ${k2}`);
+  await page.keyboard.press("Enter");
+  check("calendar: Enter picks the day", (await page.getAttribute(`#dates .date[data-key="${k2}"]`, "aria-pressed")) === "true");
+  if (!(await page.locator("#calNext").isDisabled())) {
+    await page.click("#calNext");
+    const t2 = await page.textContent("#calTitle");
+    check("calendar: next month button works", t2 !== cal.title, `${cal.title} → ${t2}`);
+    await page.click("#calPrev");
+  }
+  await page.screenshot({ path: join(SHOTS, "desktop-calendar.png"), clip: await page.locator("#step-date").boundingBox() });
+
   // availability failure → retry (the network error it logs is deliberate)
   const before = problems.length;
   await page.route("**/api/availability**", (r) => r.abort());

@@ -9,7 +9,7 @@
 | --- | --- |
 | API tests (`tests/test_api.py`) | 16 / 16 pass |
 | Security tests (`tests/test_security.py`) | 27 / 27 pass |
-| Browser QA (`tests/e2e/qa.mjs`): mobile 390×844, tablet 820×1180, desktop 1366×900 | 73 / 73 pass |
+| Browser QA (`tests/e2e/qa.mjs`): mobile 390×844, tablet 820×1180, desktop 1366×900 | 78 / 78 pass |
 | Bandit (Python static analysis) | No issues |
 | pip-audit / npm audit | No known vulnerabilities |
 | JS syntax (`node --check` on every file) | OK |
@@ -45,7 +45,7 @@
 ## Not tested / outstanding
 
 1. **Real devices.** Testing used Chromium emulation only. Please check on a real
-   iPhone (Safari) and Android phone, especially the date strip swipe, the sticky
+   iPhone (Safari) and Android phone, especially the month calendar, the sticky
    button and the lightbox swipe.
 2. **Firefox and Safari engines** were not run. `:has()` (used for the selected-set
    highlight) needs Safari 15.4+ or Firefox 121+, and older browsers still work,

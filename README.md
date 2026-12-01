@@ -13,7 +13,7 @@ Live: https://lash-by-rita.vercel.app
 - Sections: hero, about, services (expandable cards), portfolio with lightbox
   (keyboard + swipe), pricing, booking, testimonials (hidden until real reviews
   exist), contact form, footer.
-- Booking flow: choose set → day (next 21 days, closed Sundays, Lagos time) →
+- Booking flow: choose set → day on a month calendar (next 21 days, closed Sundays, Lagos time; arrow keys work) →
   time (live availability from the server) → name + phone. The confirmation
   only appears after the server has saved the booking, and shows its reference
   (e.g. `LR-7KQ2M`) plus a one-tap WhatsApp message to Rita.

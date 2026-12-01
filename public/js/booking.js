@@ -31,37 +31,105 @@
   const nameEl = $("#name"), phoneEl = $("#phone"), noteEl = $("#note");
   const submitBtn = $("#submitBtn"), errorEl = $("#bookingError");
 
-  /* ------------------------------------------------------------- days */
-  function renderDates() {
+  /* ------------------------------------------------------------- days (month calendar) */
+  const calTitle = $("#calTitle"), calPrev = $("#calPrev"), calNext = $("#calNext");
+  const lastSlot = Number(HOURS[HOURS.length - 1].slice(0, 2));
+  const monthOf = (key) => key.slice(0, 7);
+  let viewMonth = null; // "YYYY-MM" currently shown
+
+  /** Which days can be booked right now, in Lagos time. */
+  function bookingWindow() {
     const now = lagosNow();
     const start = utcDate(now.key);
+    const end = new Date(start); end.setUTCDate(start.getUTCDate() + windowDays - 1);
+    return { now, first: now.key, last: keyOf(end) };
+  }
+  function dayStatus(key, win) {
+    if (key < win.first || key > win.last) return "out";
+    if (closedWeekdays.includes(utcDate(key).getUTCDay())) return "closed";
+    if (key === win.first && win.now.hour >= lastSlot) return "over"; // no times left today
+    return "open";
+  }
+
+  function renderDates(focusKey) {
+    const win = bookingWindow();
+    if (!viewMonth) viewMonth = monthOf(state.date || win.first);
+    const [y, m] = viewMonth.split("-").map(Number);
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // weeks start Monday
+
+    calTitle.textContent = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
+    calPrev.disabled = viewMonth <= monthOf(win.first);
+    calNext.disabled = viewMonth >= monthOf(win.last);
+
     datesEl.textContent = "";
-    for (let i = 0; i < windowDays; i++) {
-      const d = new Date(start); d.setUTCDate(start.getUTCDate() + i);
-      const key = keyOf(d);
-      const closed = closedWeekdays.includes(d.getUTCDay());
-      const lastSlot = Number(HOURS[HOURS.length - 1].slice(0, 2));
-      const over = i === 0 && now.hour >= lastSlot; // no times left today
+    for (let i = 0; i < lead; i++) { const pad = document.createElement("span"); pad.className = "cal-pad"; datesEl.append(pad); }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${viewMonth}-${pad(d)}`;
+      const status = dayStatus(key, win);
       const b = document.createElement("button");
-      b.type = "button"; b.className = "date"; b.dataset.key = key;
-      b.disabled = closed || over;
+      b.type = "button";
+      b.className = "date" + (status === "open" ? " open" : "") + (status === "closed" ? " closed" : "") + (key === win.first ? " today" : "");
+      b.dataset.key = key;
+      b.textContent = String(d);
+      b.disabled = status !== "open";
+      b.tabIndex = -1;
       b.setAttribute("aria-pressed", String(state.date === key));
-      b.setAttribute("aria-label", fmt(key, { weekday: "long", day: "numeric", month: "long" }) + (closed ? ", closed" : over ? ", fully booked" : ""));
-      const parts = [
-        ["dw", i === 0 ? "Today" : fmt(key, { weekday: "short" })],
-        ["dd", String(d.getUTCDate())],
-        ["dm", fmt(key, { month: "short" })],
-      ];
-      parts.forEach(([cls, text]) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; b.append(s); });
+      const why = { closed: ", closed", over: ", no times left", out: "" }[status] || "";
+      b.setAttribute("aria-label", fmt(key, { weekday: "long", day: "numeric", month: "long" }) + (key === win.first ? ", today" : "") + why);
       datesEl.append(b);
     }
+    // one Tab stop for the whole grid; arrow keys move inside it
+    const keep = (focusKey && $(`.date[data-key="${focusKey}"]:not([disabled])`, datesEl))
+      || (state.date && $(`.date[data-key="${state.date}"]`, datesEl)) || $(".date:not([disabled])", datesEl);
+    if (keep) keep.tabIndex = 0;
+    if (focusKey && keep) keep.focus();
+  }
+
+  function selectDay(key) {
+    state.date = key; state.time = null;
+    $$(".date", datesEl).forEach((x) => {
+      x.setAttribute("aria-pressed", String(x.dataset.key === key));
+      x.tabIndex = x.dataset.key === key ? 0 : -1;
+    });
+    renderTimes(); update();
   }
   datesEl.addEventListener("click", (e) => {
     const b = e.target.closest(".date");
     if (!b || b.disabled) return;
-    state.date = b.dataset.key; state.time = null;
-    $$(".date", datesEl).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    renderTimes(); update();
+    selectDay(b.dataset.key);
+  });
+  calPrev.addEventListener("click", () => shiftMonth(-1));
+  calNext.addEventListener("click", () => shiftMonth(1));
+  function shiftMonth(delta) {
+    const [y, m] = viewMonth.split("-").map(Number);
+    const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+    viewMonth = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+    renderDates();
+  }
+
+  // Arrow keys: move between bookable days (crossing months), Enter/Space picks.
+  datesEl.addEventListener("keydown", (e) => {
+    const from = e.target.closest(".date");
+    if (!from) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const win = bookingWindow();
+    const d = utcDate(from.dataset.key);
+    for (let i = 0; i < 14; i++) {
+      d.setUTCDate(d.getUTCDate() + step);
+      const key = keyOf(d);
+      if (key < win.first || key > win.last) return;
+      if (dayStatus(key, win) === "open") {
+        if (monthOf(key) !== viewMonth) { viewMonth = monthOf(key); renderDates(key); }
+        else {
+          $$(".date", datesEl).forEach((x) => { x.tabIndex = x.dataset.key === key ? 0 : -1; });
+          $(`.date[data-key="${key}"]`, datesEl).focus();
+        }
+        return;
+      }
+    }
   });
 
   /* ------------------------------------------------------------- times */
@@ -226,7 +294,7 @@
       form.reset();
       state.service = state.date = state.time = null;
       $$(".svc").forEach((c) => c.classList.remove("is-picked"));
-      $$(".date", datesEl).forEach((x) => x.setAttribute("aria-pressed", "false"));
+      viewMonth = null; renderDates();
       renderTimes(); update();
     } catch (err) {
       errorEl.textContent = err.message;
@@ -242,7 +310,7 @@
       submitBtn.disabled = false;
       submitBtn.classList.remove("loading");
       submitBtn.removeAttribute("aria-busy");
-      $(".btn-label", submitBtn).textContent = "Request booking";
+      $(".btn-label", submitBtn).textContent = "Send booking";
     }
   });
 
@@ -270,6 +338,6 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     const k = lagosNow().key;
-    if (k !== shownFor) { shownFor = k; state.date = state.time = null; renderDates(); renderTimes(); update(); }
+    if (k !== shownFor) { shownFor = k; state.date = state.time = null; viewMonth = null; renderDates(); renderTimes(); update(); }
   });
 })();
