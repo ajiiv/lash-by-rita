@@ -1,5 +1,11 @@
+.vercel
+.env*
 .venv/
 data/
 __pycache__/
 *.db
-.env*
+tests/
+docs/
+node_modules/
+.pytest_cache/
+requirements-dev.txt

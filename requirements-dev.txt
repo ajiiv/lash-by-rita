@@ -1,0 +1,7 @@
+# Development and testing only. Not installed on Vercel.
+-r requirements.txt
+pytest>=8
+httpx>=0.27
+bandit>=1.8
+pip-audit>=2.7
+pillow>=11      # only for re-cropping images in public/assets/images

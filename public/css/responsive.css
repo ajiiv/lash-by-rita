@@ -1,0 +1,87 @@
+/* =============================================================================
+   Lash by Rita — tablet and desktop layers on top of style.css (mobile first).
+   Breakpoints: 600px (large phones / small tablets), 768px (tablets),
+   960px (laptops), 1200px (wide desktops).
+   ========================================================================== */
+
+@media (min-width: 600px) {
+  .hero-ctas .btn { flex: 0 0 auto; }
+  .choices { grid-template-columns: 1fr 1fr; }
+  .fields, .cf-fields { grid-template-columns: 1fr 1fr; }
+  .field.full { grid-column: 1 / -1; }
+  .promises { grid-template-columns: 1fr 1fr; }
+  .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .gallery .g-cta:nth-child(odd) { grid-column: auto; aspect-ratio: 4 / 5; min-height: 0; }
+  .step { padding: 26px 24px 28px; }
+  .dates-wrap { margin: 0 -24px; }
+  .dates { padding-inline: 24px; scroll-padding-inline: 24px; }
+  .contact { padding: 40px; }
+  .contact-form { padding: 26px; }
+  .dialog { padding: 36px 30px 26px; }
+  .footer-grid { grid-template-columns: 1.3fr 1fr 1fr; }
+}
+
+@media (min-width: 768px) {
+  :root { --header-h: 72px; }
+  .section { padding: 96px 0; }
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 48px; }
+  .header-book { display: inline-flex; }
+  .logo { font-size: 34px; }
+  .services { grid-template-columns: 1fr 1fr; gap: 22px; }
+  .svc { padding: 44px 36px 36px; }
+  .hero-art { padding-left: 40px; padding-bottom: 72px; }
+  .bow { width: 82px; top: -28px; }
+  .tag { padding: 12px 18px 12px 12px; font-size: 13px; }
+  .tag strong { font-size: 14px; }
+  .mobile-cta { display: none; }
+  .site-footer { padding-bottom: 48px; }
+  .lb-prev, .lb-next { top: 50%; bottom: auto; transform: translateY(-50%); }
+  .lb-prev:active, .lb-next:active { transform: translateY(-50%) scale(0.94); }
+  .lb-prev { left: 20px; }
+  .lb-next { right: 20px; }
+  .lb-frame { padding: 72px 88px; }
+}
+
+@media (min-width: 960px) {
+  .nav-desktop { display: flex; align-items: center; gap: 28px; }
+  .nav-desktop a {
+    position: relative; font-size: 14px; color: var(--mauve); text-decoration: none;
+    transition: color 200ms ease;
+  }
+  .nav-desktop a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px;
+    background: var(--rose); transform: scaleX(0); transform-origin: left;
+    transition: transform 250ms var(--ease-out);
+  }
+  .nav-desktop a[aria-current="true"] { color: var(--ink); }
+  .nav-desktop a[aria-current="true"]::after { transform: scaleX(1); }
+  .menu-toggle, .nav-mobile { display: none; }
+
+  .hero { padding: 56px 0 104px; }
+  .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 56px; }
+  .hero-art { margin-right: 0; }
+  .lede { font-size: 18px; }
+
+  .about-grid { grid-template-columns: 0.9fr 1.1fr; gap: 72px; }
+  .pricing-grid { grid-template-columns: 1fr 1.1fr; gap: 64px; }
+  .price-card { padding: 34px 34px 30px; }
+
+  .booking { grid-template-columns: 1fr 360px; gap: 28px; }
+  .summary { position: sticky; top: calc(var(--header-h) + 24px); }
+
+  .contact { grid-template-columns: 1fr 1.05fr; gap: 48px; padding: 52px; }
+  .reviews { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 960px) {
+  .nav-desktop a:hover { color: var(--ink); }
+}
+
+@media (min-width: 1200px) {
+  .gallery { gap: 18px; }
+  .svc h3 { font-size: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-prev:active, .lb-next:active { transform: translateY(-50%); }
+}

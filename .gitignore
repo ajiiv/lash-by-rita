@@ -1,8 +1,10 @@
 .venv/
 data/
 __pycache__/
+.pytest_cache/
 .env*
+!.env.example
 .vercel/
-
-.vercel
-.env*
+node_modules/
+tests/e2e/screenshots/
+*.db

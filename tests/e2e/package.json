@@ -1,0 +1,8 @@
+{
+  "name": "lashbyrita-e2e",
+  "private": true,
+  "description": "Browser QA for Lash by Rita. Drives the locally installed Edge/Chrome; downloads no browsers.",
+  "type": "module",
+  "scripts": { "test": "node qa.mjs" },
+  "devDependencies": { "playwright-core": "^1.50.0" }
+}
