@@ -14,7 +14,14 @@ window.LASHBYRITA = Object.freeze({
     phoneDisplay: "0703 883 3634",
     phoneIntl: "+2347038833634",   // used for tel: links
     whatsapp: "2347038833634",     // wa.me number, digits only
-    location: "NH3 @ LH4",
+    location: "Bingham & Kaduna",
+  },
+
+  /* Where Rita does lashes. Clients pick one when they book. Must match
+     server/app.py (LOCATIONS). */
+  locations: {
+    bingham: { name: "Bingham" },
+    kaduna: { name: "Kaduna" },
   },
 
   services: {

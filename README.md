@@ -1,6 +1,6 @@
 # Lash by Rita
 
-Booking website for **Lash by Rita**, a lash-extension studio at NH3 @ LH4.
+Booking website for **Lash by Rita**, lashes in Bingham & Kaduna.
 Clients pick a set (Classic ₦2,500 / Hybrid ₦3,000), a day and a time, and send
 a booking request. They can also send a question through the contact form. Rita
 manages both from a password-protected admin page.
@@ -13,8 +13,10 @@ Live: https://lash-by-rita.vercel.app
 - Sections: hero, about, services (expandable cards), portfolio with lightbox
   (keyboard + swipe), pricing, booking, testimonials (hidden until real reviews
   exist), contact form, footer.
-- Booking flow: choose set → day on a month calendar (next 21 days, closed Sundays, Lagos time; arrow keys work) →
-  time (live availability from the server) → name + phone. The confirmation
+- Booking flow: choose set → where (Bingham or Kaduna) → day & time on the
+  schedule calendar (`public/js/schedule.js`: a week strip with a gliding pill,
+  dots on days with open times, the day's times in a panel below; next 21 days,
+  closed Sundays, Lagos time; arrow keys work) → name + phone + email. The confirmation
   only appears after the server has saved the booking, and shows its reference
   (e.g. `LR-7KQ2M`) plus a one-tap WhatsApp message to Rita.
 - Loading, error and offline states on every request. A slot taken in the
@@ -23,7 +25,9 @@ Live: https://lash-by-rita.vercel.app
   reduced-motion support.
 
 **Admin (`public/admin.html`)**: Bookings tab (confirm / cancel / restore,
-call or WhatsApp the client) and Messages tab (mark read / unread).
+call, WhatsApp or email the client), Calendar tab (the same schedule calendar:
+dots on booked days, tap a booking to see email, phone, location, note and
+confirm/cancel), and Messages tab (mark read / unread).
 
 ## Project structure
 
@@ -91,7 +95,9 @@ See `.env.example`. Never put real values in the code or in git.
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `ADMIN_PASSWORD` | Vercel (required) | Admin page password. Until set, admin returns 503. |
-| `DATABASE_URL` / `POSTGRES_URL` | Vercel (set by Neon integration) | Postgres. If missing on Vercel the app refuses to start rather than lose bookings. |
+| `SUPABASE_DB_URL` | Vercel (production + preview) | Supabase Postgres (Connect → **Transaction pooler** URI, with the database password). Used first when set; tables live in the `lashbyrita` schema of the shared Supabase project. |
+| `DATABASE_URL` / `POSTGRES_URL` | Vercel (set by Neon integration) | Fallback Postgres (Neon) when `SUPABASE_DB_URL` is not set. If no database is set on Vercel the app refuses to start rather than lose bookings. |
+| `PG_SCHEMA` | optional | Schema for the tables. Defaults to `lashbyrita` with Supabase. |
 | `LASH_DB`, `PORT`, `HOST` | local, optional | SQLite path, port, bind address (default 127.0.0.1). |
 
 ## Editing content
@@ -112,6 +118,7 @@ See `.env.example`. Never put real values in the code or in git.
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | GET | `/api/availability?date=YYYY-MM-DD` | public | Taken times for a day (no personal data) |
+| GET | `/api/availability/window` | public | Taken times for every bookable day (feeds the calendar) |
 | POST | `/api/bookings` | public | Create a booking request |
 | POST | `/api/messages` | public | Contact form |
 | GET | `/api/admin/bookings?scope=upcoming\|all` | Bearer password | List bookings |
@@ -121,10 +128,15 @@ See `.env.example`. Never put real values in the code or in git.
 
 Errors are always `{"detail": "<sentence safe to show the user>"}`.
 
-**Database tables:** `bookings` (unique live booking per date+time), `messages`,
+**Database tables:** `bookings` (unique live booking per date+time; includes
+`email` and `location`), `messages`,
 `rate_events` (rate-limit counters, keyed by a hash of the IP). They are created
-automatically on first request with `CREATE … IF NOT EXISTS`, and existing data
-is never altered.
+automatically on first request with `CREATE … IF NOT EXISTS`; older databases
+get the `email` and `location` columns added. Existing data is never altered.
+
+**Viewing bookings in Supabase:** Table Editor → schema `lashbyrita` → `bookings`.
+The schema is not exposed through Supabase's Data API (RLS on, no policies), so
+only the site's server can read or write it.
 
 ## Tests
 
@@ -147,10 +159,13 @@ if you run it more than a few times in a row.
 
 ## Deploy (Vercel)
 
-The project is linked to Vercel (`.vercel/`, git-ignored) with Neon Postgres attached.
+The project is linked to Vercel (`.vercel/`, git-ignored). Bookings go to
+Supabase once `SUPABASE_DB_URL` is set; until then, to the attached Neon database.
 
 1. Set the admin password once (keep it private):
    `vercel env add ADMIN_PASSWORD production`
+   and the Supabase connection string (Supabase → Connect → Transaction pooler):
+   `vercel env add SUPABASE_DB_URL production` (and `preview`)
 2. Deploy a preview first and click through it: `vercel`
 3. Then production: `vercel --prod`
 

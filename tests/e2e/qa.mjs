@@ -147,56 +147,60 @@ for (const [name, vp] of sizes) {
   await page.waitForTimeout(300);
   check("empty booking is stopped in the browser", posted === 0 && (await page.textContent("#bookingError")).length > 0, await page.textContent("#bookingError"));
 
-  // month calendar
+  // schedule calendar (week strip + times)
+  await page.waitForSelector("#schedule .slot, #schedule .sched-empty");
   const cal = await page.evaluate(() => {
-    const days = [...document.querySelectorAll("#dates .date")];
+    const days = [...document.querySelectorAll("#schedule .sched-day")];
     const sundays = days.filter((b) => new Date(b.dataset.key + "T00:00:00Z").getUTCDay() === 0);
     return {
-      title: document.querySelector("#calTitle").textContent,
+      title: document.querySelector("#schedule .sched-month").textContent,
       days: days.length,
       open: days.filter((b) => !b.disabled).length,
       sundaysClosed: sundays.every((b) => b.disabled),
-      today: document.querySelectorAll("#dates .date.today").length,
+      today: document.querySelectorAll("#schedule .sched-day.today").length,
       tabStops: days.filter((b) => b.tabIndex === 0).length,
-      prevDisabled: document.querySelector("#calPrev").disabled,
+      prevDisabled: document.querySelectorAll("#schedule .sched-arrow")[0].disabled,
     };
   });
-  check("calendar shows a month grid", /\d{4}/.test(cal.title) && cal.days >= 28 && cal.open > 0, `${cal.title}: ${cal.open} open days`);
+  check("calendar shows a week strip", /\d{4}/.test(cal.title) && cal.days === 7 && cal.open > 0, `${cal.title}: ${cal.open} open days`);
   check("calendar: Sundays closed, today marked", cal.sundaysClosed && cal.today === 1);
-  check("calendar: one Tab stop, can't go before this month", cal.tabStops === 1 && cal.prevDisabled);
-  const firstOpen = page.locator("#dates .date:not([disabled])").first();
+  check("calendar: one Tab stop, can't go before this week", cal.tabStops === 1 && cal.prevDisabled);
+  const firstOpen = page.locator("#schedule .sched-day[aria-selected='true']");
   await firstOpen.focus();
   const k1 = await firstOpen.getAttribute("data-key");
   await page.keyboard.press("ArrowRight");
   const k2 = await page.evaluate(() => document.activeElement?.dataset.key);
   check("calendar: arrow key moves to next open day", k2 && k2 > k1, `${k1} → ${k2}`);
-  await page.keyboard.press("Enter");
-  check("calendar: Enter picks the day", (await page.getAttribute(`#dates .date[data-key="${k2}"]`, "aria-pressed")) === "true");
-  if (!(await page.locator("#calNext").isDisabled())) {
-    await page.click("#calNext");
-    const t2 = await page.textContent("#calTitle");
-    check("calendar: next month button works", t2 !== cal.title, `${cal.title} → ${t2}`);
-    await page.click("#calPrev");
+  check("calendar: selection follows the arrow key", (await page.getAttribute(`#schedule .sched-day[data-key="${k2}"]`, "aria-selected")) === "true");
+  const nextWeek = page.locator("#schedule .sched-arrow").nth(1);
+  if (!(await nextWeek.isDisabled())) {
+    await nextWeek.click();
+    await page.waitForTimeout(400);
+    const k3 = await page.getAttribute("#schedule .sched-day[aria-selected='true']", "data-key");
+    check("calendar: next week button works", k3 > k2, `${k2} → ${k3}`);
+    await page.locator("#schedule .sched-arrow").nth(0).click();
+    await page.waitForTimeout(400);
   }
-  await page.screenshot({ path: join(SHOTS, "desktop-calendar.png"), clip: await page.locator("#step-date").boundingBox() });
+  await page.screenshot({ path: join(SHOTS, "desktop-calendar.png"), clip: await page.locator("#step-when").boundingBox() });
 
   // availability failure → retry (the network error it logs is deliberate)
   const before = problems.length;
-  await page.route("**/api/availability**", (r) => r.abort());
-  await page.locator(".date:not([disabled])").first().click();
-  await page.waitForTimeout(500);
+  await page.route("**/api/availability/**", (r) => r.abort());
+  await page.reload({ waitUntil: "load" });
+  await page.waitForSelector("#retryTimes", { timeout: 8000 }).catch(() => {});
   check("availability error shows message + retry", (await page.textContent("#timeHint")).includes("Couldn't") && await page.locator("#retryTimes").isVisible());
-  await page.unroute("**/api/availability**");
+  await page.unroute("**/api/availability/**");
   problems.splice(before);
   await page.click("#retryTimes");
   await page.waitForTimeout(600);
-  check("retry loads times", /open|Fully/.test(await page.textContent("#timeHint")), await page.textContent("#timeHint"));
+  check("retry loads times", /open|fully/.test(await page.textContent("#timeHint")), await page.textContent("#timeHint"));
 
   // full booking
   await page.check("input[name=service][value=classic]", { force: true });
-  const times = page.locator(".time:not([disabled])");
-  if (await times.count() === 0) { await page.locator(".date:not([disabled])").nth(1).click(); await page.waitForTimeout(600); }
-  const chosenTime = await times.first().textContent();
+  await page.check("input[name=location][value=bingham]", { force: true });
+  const times = page.locator("#schedule .slot:not([disabled])");
+  if (await times.count() === 0) { await page.locator("#schedule .sched-day:not([disabled])").nth(1).click(); await page.waitForTimeout(600); }
+  const chosenTime = await page.locator("#schedule .slot:not([disabled]) .sched-row-t").first().textContent();
   await times.first().click();
   await page.fill("#name", "QA <b>Tester</b>");
   await page.fill("#phone", "bad");
@@ -204,6 +208,10 @@ for (const [name, vp] of sizes) {
   check("invalid phone flagged on blur", await page.locator("#f-phone.invalid").count() === 1);
   const phone = phoneFor(1);
   await page.fill("#phone", phone);
+  await page.fill("#email", "nope");
+  await page.locator("#email").blur();
+  check("invalid email flagged on blur", await page.locator("#f-email.invalid").count() === 1);
+  await page.fill("#email", "qa.tester@example.com");
   await page.fill("#note", "QA run <script>alert(1)</script>");
   await page.locator("#submitBtn").click();
   await page.waitForSelector("#confirmOverlay.open", { timeout: 8000 }).catch(() => {});
@@ -217,11 +225,7 @@ for (const [name, vp] of sizes) {
   await page.screenshot({ path: join(SHOTS, "desktop-confirmation.png") });
   await page.click("#confirmOverlay [data-close]");
   await page.waitForTimeout(300);
-  check("form resets after booking", (await page.inputValue("#name")) === "" && (await page.textContent("#s-total")) === "₦0");
-
-  // booked slot now shows as taken
-  await page.locator(".date:not([disabled])").first().click();
-  await page.waitForTimeout(700);
+  check("form resets after booking", (await page.inputValue("#name")) === "" && (await page.inputValue("#email")) === "" && (await page.textContent("#s-total")) === "₦0");
 
   // contact form
   await page.locator("#contact").scrollIntoViewIfNeeded();
@@ -243,7 +247,7 @@ for (const [name, vp] of sizes) {
     return { b: b.bookings, m: m.messages };
   }, [ADMIN]);
   const saved = api.b.find((x) => x.id === ref);
-  check("booking really saved in the database", saved && saved.phone === phone && saved.status === "pending" && saved.time && chosenTime.includes(String(Number(saved.time.slice(0, 2)) % 12 || 12)));
+  check("booking really saved in the database", saved && saved.phone === phone && saved.email === "qa.tester@example.com" && saved.location === "bingham" && saved.status === "pending" && saved.time && chosenTime.includes(String(Number(saved.time.slice(0, 2)) % 12 || 12)));
   check("message really saved in the database", api.m.some((x) => x.name === "QA Contact"));
 
   check("[desktop flow] no console/CSP errors", problems.length === 0, problems.join(" | "));
@@ -251,11 +255,13 @@ for (const [name, vp] of sizes) {
   // network failure on submit shows an error, never a fake success (errors below are deliberate)
   await page.locator("#book").scrollIntoViewIfNeeded();
   await page.check("input[name=service][value=hybrid]", { force: true });
-  await page.locator(".date:not([disabled])").nth(1).click();
+  await page.check("input[name=location][value=kaduna]", { force: true });
+  await page.locator("#schedule .sched-day:not([disabled])").nth(1).click();
   await page.waitForTimeout(600);
-  await page.locator(".time:not([disabled])").first().click();
+  await page.locator("#schedule .slot:not([disabled])").first().click();
   await page.fill("#name", "Offline Test");
   await page.fill("#phone", phoneFor(3));
+  await page.fill("#email", "offline@example.com");
   await page.route("**/api/bookings", (r) => r.abort());
   await page.locator("#submitBtn").click();
   await page.waitForTimeout(600);
@@ -303,7 +309,7 @@ for (const [name, vp] of sizes) {
   await page.waitForTimeout(500);
   check("[mobile] sticky Book button hides over booking form", await page.evaluate(() => document.querySelector("#mobileCta").classList.contains("hide")));
 
-  const tap = await page.evaluate(() => [...document.querySelectorAll("button, a.btn, .date, .time")].filter((b) => b.offsetParent && b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().height < 40).map((b) => (b.className || b.tagName) + ":" + Math.round(b.getBoundingClientRect().height)));
+  const tap = await page.evaluate(() => [...document.querySelectorAll("button, a.btn")].filter((b) => b.offsetParent && b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().height < 40).map((b) => (b.className || b.tagName) + ":" + Math.round(b.getBoundingClientRect().height)));
   check("[mobile] tap targets at least 40px tall", tap.length === 0, tap.slice(0, 6).join(", "));
   const zoom = await page.evaluate(() => [...document.querySelectorAll("input:not([type=radio]):not([type=range]), textarea")].filter((i) => !i.closest(".hp") && parseFloat(getComputedStyle(i).fontSize) < 16).length);
   check("[mobile] inputs are 16px (no iOS zoom on focus)", zoom === 0);

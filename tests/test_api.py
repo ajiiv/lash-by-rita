@@ -151,3 +151,54 @@ def test_admin_messages_require_password(client):
     assert client.get("/api/admin/messages").status_code == 401
     assert client.patch("/api/admin/messages/MS-AAAAA", json={"status": "read"}).status_code == 401
     assert client.patch("/api/admin/messages/MS-AAAAA", json={"status": "read"}, headers=ADMIN).status_code == 404
+
+
+# ------------------------------------------------------- email, location, window
+def test_booking_saves_email_and_location(client):
+    r = client.post("/api/bookings", json=booking(location="kaduna"))
+    assert r.status_code == 201, r.text
+    b = r.json()
+    assert b["email"] == "amaka.obi@gmail.com"
+    assert b["location"] == "kaduna" and b["location_name"] == "Kaduna"
+    listed = client.get("/api/admin/bookings", headers=ADMIN).json()["bookings"][0]
+    assert listed["email"] == "amaka.obi@gmail.com" and listed["location_name"] == "Kaduna"
+
+
+def test_email_and_location_are_required_and_checked(client):
+    for body in [booking(email="not-an-email"), booking(email="a b@c.com"), booking(email=""),
+                 booking(location="lagos"), booking(location="")]:
+        r = client.post("/api/bookings", json=body)
+        assert r.status_code == 400, (body, r.text)
+        assert isinstance(r.json()["detail"], str)
+    no_email = booking(); no_email.pop("email")
+    no_location = booking(); no_location.pop("location")
+    assert client.post("/api/bookings", json=no_email).status_code == 400
+    assert client.post("/api/bookings", json=no_location).status_code == 400
+
+
+def test_availability_window_lists_taken_times_only(client):
+    client.post("/api/bookings", json=booking(time="12:00"))
+    r = client.get("/api/availability/window")
+    assert r.status_code == 200
+    data = r.json()
+    today = appmod.now_lagos().date()
+    assert data["first"] == today.isoformat()
+    assert data["last"] == (today + timedelta(days=appmod.BOOKING_WINDOW_DAYS - 1)).isoformat()
+    assert data["taken"] == {open_day(): ["12:00"]}
+    assert "Amaka" not in r.text and "gmail" not in r.text and "0803" not in r.text
+
+
+def test_old_database_gets_new_columns(client, tmp_path, monkeypatch):
+    import sqlite3
+    old = tmp_path / "old.db"
+    raw = sqlite3.connect(old)
+    raw.executescript("""CREATE TABLE bookings (id TEXT PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL,
+        service TEXT NOT NULL, price INTEGER NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL);
+        INSERT INTO bookings VALUES ('LR-OLD11','Old Client','08030000000','classic',2500,'2026-01-05','10:00','','pending','x');""")
+    raw.commit(); raw.close()
+    monkeypatch.setattr(appmod, "DB_PATH", old)
+    monkeypatch.setattr(appmod, "_schema_ready", False)
+    rows = client.get("/api/admin/bookings?scope=all", headers=ADMIN).json()["bookings"]
+    assert rows[0]["email"] == "" and rows[0]["location_name"] == ""
+    assert client.post("/api/bookings", json=booking()).status_code == 201

@@ -12,6 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;family=Pinyon+Script&amp;display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/css/admin.css" />
+<link rel="stylesheet" href="/css/schedule.css" />
+<script src="/js/schedule.js" defer></script>
 <script src="/js/admin.js" defer></script>
 </head>
 <body>
@@ -41,6 +43,7 @@
   <section class="dash wrap" id="dashView" hidden>
     <div class="tabs" role="tablist" aria-label="Sections">
       <button type="button" role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="true">Bookings</button>
+      <button type="button" role="tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false">Calendar</button>
       <button type="button" role="tab" id="tab-messages" aria-controls="panel-messages" aria-selected="false">Messages <span class="badge" id="newCount" hidden></span></button>
     </div>
 
@@ -58,6 +61,11 @@
         <span class="updated" id="updated" aria-live="polite"></span>
       </div>
       <div id="list"></div>
+    </div>
+
+    <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+      <p class="cal-intro">Tap a day to see who booked, with their email and number. Days with a dot have bookings.</p>
+      <section class="admin-sched" id="adminSchedule"></section>
     </div>
 
     <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>

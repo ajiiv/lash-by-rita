@@ -58,6 +58,8 @@ def booking(**over):
         "time": "10:00",
         "name": "Amaka Obi",
         "phone": "0803 123 4567",
+        "email": "Amaka.Obi@Gmail.com ",
+        "location": "bingham",
         "note": "",
     }
     body.update(over)

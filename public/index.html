@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#fbf6f1" />
 <title>Lash by Rita · Lashes on campus</title>
-<meta name="description" content="Lashes on campus by Rita at NH3 @ LH4. Classic ₦2,500 · Hybrid ₦3,000. Pick a day and book your slot online." />
+<meta name="description" content="Lashes by Rita in Bingham &amp; Kaduna. Classic ₦2,500 · Hybrid ₦3,000. Pick a day and book your slot online." />
 <link rel="canonical" href="https://lash-by-rita.vercel.app/" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Lash by Rita · Get your lashes done" />
@@ -16,9 +16,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;family=Pinyon+Script&amp;display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/css/style.css" />
+<link rel="stylesheet" href="/css/schedule.css" />
 <link rel="stylesheet" href="/css/responsive.css" />
 <script src="/js/site-data.js" defer></script>
 <script src="/js/main.js" defer></script>
+<script src="/js/schedule.js" defer></script>
 <script src="/js/booking.js" defer></script>
 <script src="/js/contact.js" defer></script>
 </head>
@@ -84,7 +86,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <span class="eyebrow rise d1"><svg aria-hidden="true"><use href="#i-sparkle"/></svg>Booking now · <span data-biz="location">NH3 @ LH4</span></span>
+        <span class="eyebrow rise d1"><svg aria-hidden="true"><use href="#i-sparkle"/></svg>Booking now · <span data-biz="location">Bingham &amp; Kaduna</span></span>
         <h1 id="hero-title" class="rise d2">Get your lashes <span class="script">done, darling</span></h1>
         <p class="lede rise d3">Classic and hybrid sets, right here on campus. Soft, light, and they last for weeks.</p>
         <div class="hero-ctas rise d4">
@@ -133,7 +135,7 @@
       <div class="about-copy">
         <p class="kicker">hey hey</p>
         <h2 id="about-title" class="iv">I'm Rita. <em>I do lashes.</em></h2>
-        <p class="iv">I'm a student here, doing lashes from <span data-biz="location">NH3 @ LH4</span>. Two sets, fair prices, and lashes that actually suit your eyes.</p>
+        <p class="iv">I'm a student doing lashes in <span data-biz="location">Bingham &amp; Kaduna</span>. Two sets, fair prices, and lashes that actually suit your eyes.</p>
         <p class="iv">Pick a slot below, come through, and pay after. Easy.</p>
         <ul class="promises">
           <li class="promise iv"><span class="ic"><svg><use href="#i-clock"/></svg></span><span><strong>Lasts for weeks</strong>They stay full and fresh.</span></li>
@@ -248,7 +250,7 @@
           <p class="kicker">book a slot</p>
           <h2 id="book-title">Grab your <em>slot.</em></h2>
         </div>
-        <p>Pick a set, a day and a time. I'll call or WhatsApp you to confirm.</p>
+        <p>Pick a set, where, a day and a time. I'll call or WhatsApp you to confirm.</p>
       </div>
 
       <form class="booking" id="bookingForm" novalidate>
@@ -269,24 +271,25 @@
             </div>
           </fieldset>
 
-          <fieldset class="step" id="step-date">
-            <legend class="step-h"><span class="step-n"><span>2</span><svg aria-hidden="true"><use href="#i-tick"/></svg></span><span class="step-t">Pick a day <small>Closed Sundays · book up to 3 weeks ahead</small></span></legend>
-            <div class="cal">
-              <div class="cal-head">
-                <button type="button" class="cal-nav" id="calPrev" aria-label="Previous month"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
-                <p class="cal-title" id="calTitle" aria-live="polite"></p>
-                <button type="button" class="cal-nav" id="calNext" aria-label="Next month"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
-              </div>
-              <div class="cal-week" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
-              <div class="cal-grid" id="dates" role="group" aria-labelledby="calTitle"></div>
-              <p class="cal-key" aria-hidden="true"><span class="k-open"></span>open <span class="k-today"></span>today <span class="k-pick"></span>your pick</p>
+          <fieldset class="step" id="step-location">
+            <legend class="step-h"><span class="step-n"><span>2</span><svg aria-hidden="true"><use href="#i-tick"/></svg></span><span class="step-t">Where?</span></legend>
+            <div class="choices">
+              <label class="choice">
+                <input type="radio" name="location" value="bingham" />
+                <span><span class="t">Bingham</span></span>
+                <svg class="pin" aria-hidden="true"><use href="#i-pin"/></svg>
+              </label>
+              <label class="choice">
+                <input type="radio" name="location" value="kaduna" />
+                <span><span class="t">Kaduna</span></span>
+                <svg class="pin" aria-hidden="true"><use href="#i-pin"/></svg>
+              </label>
             </div>
           </fieldset>
 
-          <fieldset class="step" id="step-time">
-            <legend class="step-h"><span class="step-n"><span>3</span><svg aria-hidden="true"><use href="#i-tick"/></svg></span><span class="step-t">Pick a time <small id="timeHint" aria-live="polite">Choose a day first</small></span></legend>
-            <div class="times" id="times" role="group" aria-label="Available times"></div>
-            <button type="button" class="link-btn" id="retryTimes" hidden>Try again</button>
+          <fieldset class="step" id="step-when">
+            <legend class="step-h"><span class="step-n"><span>3</span><svg aria-hidden="true"><use href="#i-tick"/></svg></span><span class="step-t">Pick a day &amp; time <small id="timeHint" aria-live="polite">Closed Sundays · book up to 3 weeks ahead</small></span></legend>
+            <section class="booking-sched" id="schedule"></section>
           </fieldset>
 
           <fieldset class="step" id="step-details">
@@ -305,6 +308,11 @@
                 </div>
                 <p class="err" id="phone-err">Enter a valid Nigerian number, e.g. 0803 123 4567.</p>
               </div>
+              <div class="field full" id="f-email">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="e.g. amaka@gmail.com" aria-describedby="email-err" required />
+                <p class="err" id="email-err">Enter a valid email address, e.g. amaka@gmail.com.</p>
+              </div>
               <div class="field full">
                 <label for="note">Anything I should know? <span class="opt">(optional)</span></label>
                 <textarea id="note" name="note" maxlength="500" placeholder="First time? Allergies? A look you love?"></textarea>
@@ -318,6 +326,7 @@
           <div class="top-part">
             <h3>Your booking</h3>
             <div class="sum-row"><span>Set</span><span id="s-service" class="empty">Not chosen</span></div>
+            <div class="sum-row"><span>Where</span><span id="s-location" class="empty">Not chosen</span></div>
             <div class="sum-row"><span>Day</span><span id="s-date" class="empty">Not chosen</span></div>
             <div class="sum-row"><span>Time</span><span id="s-time" class="empty">Not chosen</span></div>
           </div>
@@ -361,7 +370,7 @@
             </a>
             <div class="contact-item">
               <span class="ic"><svg aria-hidden="true"><use href="#i-pin"/></svg></span>
-              <span><small>Find me</small><span data-biz="location">NH3 @ LH4</span></span>
+              <span><small>Find me</small><span data-biz="location">Bingham &amp; Kaduna</span></span>
             </div>
           </div>
         </div>
@@ -401,7 +410,7 @@
   <div class="wrap footer-grid">
     <div class="footer-brand">
       <a href="#main" class="logo">Lash <span>by</span> Rita</a>
-      <p>Lashes on campus · <span data-biz="location">NH3 @ LH4</span></p>
+      <p>Lashes on campus · <span data-biz="location">Bingham &amp; Kaduna</span></p>
       <div class="socials" id="socials"></div>
     </div>
     <nav class="footer-nav" aria-label="Footer">

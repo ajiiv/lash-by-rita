@@ -2,6 +2,7 @@
 
 Endpoints:
     GET   /api/availability?date=YYYY-MM-DD   taken times for a day (public)
+    GET   /api/availability/window            taken times for every bookable day (public)
     POST  /api/bookings                       request a booking (public)
     POST  /api/messages                       contact form (public)
     GET   /api/admin/bookings?scope=…         Rita's bookings (password)
@@ -15,12 +16,18 @@ Run from the lash-by-rita folder:
 Then open http://localhost:8000 (site) and http://localhost:8000/admin.html (Rita).
 
 On Vercel, `pyproject.toml` points Vercel at this file, the `public/` folder is
-served by Vercel's CDN, and bookings go to Postgres (Neon) via DATABASE_URL.
+served by Vercel's CDN, and bookings go to Postgres: Supabase when
+SUPABASE_DB_URL is set (tables live in the `lashbyrita` schema), otherwise the
+Neon database in DATABASE_URL.
 
 Settings (environment variables):
     ADMIN_PASSWORD  password for Rita's admin page. Required on Vercel. Locally,
                     if unset, a random one is generated and printed at startup.
-    DATABASE_URL    Postgres connection string. If set, Postgres is used;
+    SUPABASE_DB_URL Supabase Postgres connection string (Connect -> Transaction
+                    pooler). Takes priority over DATABASE_URL.
+    PG_SCHEMA       Postgres schema for the tables (default: "lashbyrita" with
+                    Supabase, the database's default otherwise).
+    DATABASE_URL    Postgres connection string (Neon). If set, Postgres is used;
                     otherwise a local SQLite file.
     LASH_DB         path to the SQLite file (default: data/bookings.db)
     PORT            port to listen on locally (default: 8000)
@@ -56,6 +63,10 @@ SERVICES = {
     "classic": {"name": "Classic", "price": 2500},
     "hybrid": {"name": "Hybrid", "price": 3000},
 }
+LOCATIONS = {
+    "bingham": "Bingham",
+    "kaduna": "Kaduna",
+}
 HOURS = [f"{h:02d}:00" for h in range(9, 19)]  # 9 AM – 6 PM starts
 BOOKING_WINDOW_DAYS = 21                        # today + next 20 days
 CLOSED_WEEKDAYS = {6}                           # Monday=0 … Sunday=6
@@ -70,8 +81,12 @@ BASE = Path(__file__).resolve().parent.parent
 PUBLIC = BASE / "public"
 DB_PATH = Path(os.environ.get("LASH_DB", BASE / "data" / "bookings.db"))
 ON_VERCEL = bool(os.environ.get("VERCEL"))
-DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or ""
+SUPABASE_DB_URL = os.environ.get("SUPABASE_DB_URL", "").strip()
+DATABASE_URL = SUPABASE_DB_URL or os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or ""
 USE_PG = bool(DATABASE_URL)
+PG_SCHEMA = os.environ.get("PG_SCHEMA", "lashbyrita" if SUPABASE_DB_URL else "").strip()
+if PG_SCHEMA and not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", PG_SCHEMA):
+    raise RuntimeError("PG_SCHEMA must be a plain lowercase schema name.")
 
 if ON_VERCEL and not USE_PG:
     # SQLite on Vercel would silently lose bookings — refuse loudly instead.
@@ -92,6 +107,8 @@ CREATE TABLE IF NOT EXISTS bookings (
     id          TEXT PRIMARY KEY,
     name        TEXT NOT NULL,
     phone       TEXT NOT NULL,
+    email       TEXT NOT NULL DEFAULT '',
+    location    TEXT NOT NULL DEFAULT '',
     service     TEXT NOT NULL,
     price       INTEGER NOT NULL,
     date        TEXT NOT NULL,          -- YYYY-MM-DD (Lagos time)
@@ -159,7 +176,26 @@ def _ensure_schema(conn: Conn) -> None:
     for stmt in SCHEMA.split(";"):
         if stmt.strip():
             conn.execute(stmt)
+    _add_missing_columns(conn)
     _schema_ready = True
+
+
+# Columns added after the first launch. Older databases get them on first use.
+NEW_BOOKING_COLUMNS = {"email": "TEXT NOT NULL DEFAULT ''", "location": "TEXT NOT NULL DEFAULT ''"}
+
+
+def _add_missing_columns(conn: Conn) -> None:
+    if USE_PG:
+        rows = conn.execute(
+            "SELECT column_name AS name FROM information_schema.columns "
+            "WHERE table_name = 'bookings' AND table_schema = current_schema()"
+        ).fetchall()
+    else:
+        rows = conn.execute("PRAGMA table_info(bookings)").fetchall()
+    have = {r["name"] for r in rows}
+    for col, ddl in NEW_BOOKING_COLUMNS.items():
+        if col not in have:
+            conn.execute(f"ALTER TABLE bookings ADD COLUMN {col} {ddl}")
 
 
 @contextmanager
@@ -169,6 +205,10 @@ def db():
         # prepare_threshold=None keeps it compatible with Neon's pooled connections.
         with psycopg.connect(DATABASE_URL, row_factory=dict_row, prepare_threshold=None, connect_timeout=10) as raw:
             conn = Conn(raw)
+            if PG_SCHEMA:
+                # LOCAL: only for this request's transaction, so a pooled
+                # connection never carries it over to anyone else.
+                conn.execute(f"SET LOCAL search_path TO {PG_SCHEMA}")
             _ensure_schema(conn)
             yield conn
     else:
@@ -207,6 +247,8 @@ def slot_problem(day: Date, t: str) -> str | None:
 
 
 PHONE_RE = re.compile(r"^[789][01]\d{8}$")
+# Deliberately simple: something@something.tld, no spaces. Rita checks the rest.
+EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$")
 
 
 def normalize_phone(raw: str) -> str | None:
@@ -290,7 +332,14 @@ def client_key(request: Request) -> str:
 def row_to_dict(row: sqlite3.Row) -> dict:
     d = dict(row)
     d["service_name"] = SERVICES[d["service"]]["name"]
+    d["location_name"] = LOCATIONS.get(d.get("location") or "", "")
     return d
+
+
+def booking_window() -> tuple[Date, Date]:
+    """First and last bookable day, in Lagos time."""
+    today = now_lagos().date()
+    return today, today + timedelta(days=BOOKING_WINDOW_DAYS - 1)
 
 
 # ---------------------------------------------------------------------------
@@ -320,9 +369,19 @@ class ContactFields(BaseModel):
 
 class BookingIn(ContactFields):
     service: Literal["classic", "hybrid"]
+    location: Literal["bingham", "kaduna"]
+    email: str = Field(max_length=254)
     date: Date
     time: str = Field(max_length=5)
     note: str = Field(default="", max_length=500)
+
+    @field_validator("email")
+    @classmethod
+    def clean_email(cls, v: str) -> str:
+        v = clean_line(v).lower()
+        if not EMAIL_RE.match(v):
+            raise ValueError("Enter a valid email address, e.g. amaka@gmail.com.")
+        return v
 
     @field_validator("note")
     @classmethod
@@ -397,7 +456,7 @@ async def friendly_validation_error(_: Request, exc: RequestValidationError):
     msg = msg.removeprefix("Value error, ")
     kind = first.get("type")
     if kind in {"literal_error", "date_from_datetime_parsing", "date_parsing"}:
-        msg = "Please choose a set, day and time."
+        msg = "Please choose a set, a location, a day and a time."
     elif kind == "string_too_long":
         field = (first.get("loc") or ["", "field"])[-1]
         msg = f"Your {field} is too long. Please shorten it."
@@ -427,6 +486,26 @@ def availability(date: Date):
     return {"date": date.isoformat(), "taken": sorted(r["time"] for r in rows)}
 
 
+@app.get("/api/availability/window")
+def availability_window():
+    """Taken times for every bookable day, so the calendar can show which days
+    still have room in one request. Never exposes who booked them."""
+    first, last = booking_window()
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT date, time FROM bookings WHERE date >= ? AND date <= ? AND status != 'cancelled'",
+            (first.isoformat(), last.isoformat()),
+        ).fetchall()
+    taken: dict[str, list[str]] = {}
+    for r in rows:
+        taken.setdefault(r["date"], []).append(r["time"])
+    return {
+        "first": first.isoformat(),
+        "last": last.isoformat(),
+        "taken": {d: sorted(t) for d, t in sorted(taken.items())},
+    }
+
+
 @app.post("/api/bookings", status_code=201)
 def create_booking(body: BookingIn, request: Request):
     key = client_key(request)
@@ -441,7 +520,9 @@ def create_booking(body: BookingIn, request: Request):
             booking_limiter.hit(conn, key)
         return {"id": new_ref(), "service": body.service, "service_name": service["name"],
                 "price": service["price"], "date": body.date.isoformat(), "time": body.time,
-                "name": body.name, "phone": body.phone, "note": body.note, "status": "pending"}
+                "name": body.name, "phone": body.phone, "email": body.email,
+                "location": body.location, "location_name": LOCATIONS[body.location],
+                "note": body.note, "status": "pending"}
 
     problem = slot_problem(body.date, body.time)
     if problem:
@@ -466,9 +547,9 @@ def create_booking(body: BookingIn, request: Request):
                         f"Call or WhatsApp Rita on {BUSINESS_PHONE} to change them.",
                     )
                 conn.execute(
-                    """INSERT INTO bookings (id, name, phone, service, price, date, time, note, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (ref, body.name, body.phone, body.service, service["price"],
+                    """INSERT INTO bookings (id, name, phone, email, location, service, price, date, time, note, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (ref, body.name, body.phone, body.email, body.location, body.service, service["price"],
                      body.date.isoformat(), body.time, body.note, now_lagos().isoformat(timespec="seconds")),
                 )
                 row = conn.execute("SELECT * FROM bookings WHERE id = ?", (ref,)).fetchone()
