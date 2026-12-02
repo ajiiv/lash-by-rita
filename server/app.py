@@ -246,7 +246,9 @@ def slot_problem(day: Date, t: str) -> str | None:
     today = now.date()
     if t not in HOURS:
         return "That time isn't offered."
-    if day < today or day >= today + timedelta(days=BOOKING_WINDOW_DAYS):
+    if day < today:
+        return "That day has already passed. Please pick another."
+    if day >= today + timedelta(days=BOOKING_WINDOW_DAYS):
         return f"You can book up to {BOOKING_WINDOW_DAYS} days ahead."
     if day.weekday() in CLOSED_WEEKDAYS:
         return "We're closed on Sundays."
@@ -458,8 +460,10 @@ async def security_headers(request: Request, call_next):
 
 
 @app.exception_handler(RequestValidationError)
-async def friendly_validation_error(_: Request, exc: RequestValidationError):
+async def friendly_validation_error(request: Request, exc: RequestValidationError):
     """Turn Pydantic's error list into one sentence the website can show."""
+    if request.url.path.startswith("/api/availability"):
+        return JSONResponse(status_code=400, content={"detail": "Please pick a valid day."})
     first = exc.errors()[0] if exc.errors() else {}
     msg = str(first.get("msg", "Please check your details."))
     msg = msg.removeprefix("Value error, ")

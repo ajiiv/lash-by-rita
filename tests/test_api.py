@@ -202,3 +202,11 @@ def test_old_database_gets_new_columns(client, tmp_path, monkeypatch):
     rows = client.get("/api/admin/bookings?scope=all", headers=ADMIN).json()["bookings"]
     assert rows[0]["email"] == "" and rows[0]["location_name"] == ""
     assert client.post("/api/bookings", json=booking()).status_code == 201
+
+
+def test_clear_messages_for_past_day_and_bad_availability_date(client):
+    yesterday = (appmod.now_lagos().date() - timedelta(days=1)).isoformat()
+    r = client.post("/api/bookings", json=booking(date=yesterday))
+    assert r.status_code == 400 and "already passed" in r.json()["detail"]
+    r = client.get("/api/availability?date=2026-12-22' OR 1=1--")
+    assert r.status_code == 400 and r.json()["detail"] == "Please pick a valid day."
