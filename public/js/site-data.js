@@ -25,8 +25,8 @@ window.LASHBYRITA = Object.freeze({
   },
 
   services: {
-    classic: { name: "Classic", price: 2500 },
-    hybrid: { name: "Hybrid", price: 3000 },
+    classic: { name: "Classic", price: 3000 },
+    hybrid: { name: "Hybrid", price: 4000 },
   },
 
   /* Booking rules shown in the calendar. Must match server/app.py. */

@@ -1,7 +1,7 @@
 # Lash by Rita
 
 Booking website for **Lash by Rita**, lashes in Bingham & Kaduna.
-Clients pick a set (Classic ₦2,500 / Hybrid ₦3,000), a day and a time, and send
+Clients pick a set (Classic ₦3,000 / Hybrid ₦4,000), a day and a time, and send
 a booking request. They can also send a question through the contact form. Rita
 manages both from a password-protected admin page.
 

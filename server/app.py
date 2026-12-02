@@ -60,8 +60,8 @@ from pydantic import BaseModel, Field, field_validator
 # display, but the server is what actually enforces them.
 # ---------------------------------------------------------------------------
 SERVICES = {
-    "classic": {"name": "Classic", "price": 2500},
-    "hybrid": {"name": "Hybrid", "price": 3000},
+    "classic": {"name": "Classic", "price": 3000},
+    "hybrid": {"name": "Hybrid", "price": 4000},
 }
 LOCATIONS = {
     "bingham": "Bingham",

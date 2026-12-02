@@ -31,7 +31,7 @@ def test_create_booking(client):
     assert r.status_code == 201, r.text
     b = r.json()
     assert b["id"].startswith("LR-") and len(b["id"]) == 8
-    assert b["price"] == 3000 and b["service_name"] == "Hybrid"
+    assert b["price"] == 4000 and b["service_name"] == "Hybrid"
     assert b["phone"] == "08031234567"
     assert b["note"] == "first time"
     assert b["status"] == "pending"
@@ -39,7 +39,7 @@ def test_create_booking(client):
 
 def test_price_comes_from_server_not_client(client):
     r = client.post("/api/bookings", json=booking(price=1))
-    assert r.json()["price"] == 2500
+    assert r.json()["price"] == 3000
 
 
 def test_double_booking_same_slot_is_refused(client):
