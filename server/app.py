@@ -88,6 +88,15 @@ PG_SCHEMA = os.environ.get("PG_SCHEMA", "lashbyrita" if SUPABASE_DB_URL else "")
 if PG_SCHEMA and not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", PG_SCHEMA):
     raise RuntimeError("PG_SCHEMA must be a plain lowercase schema name.")
 
+# One line in the server log saying which database is in use (never the URL).
+_supabase_raw = os.environ.get("SUPABASE_DB_URL")
+if SUPABASE_DB_URL:
+    print(f"DB: Supabase (schema {PG_SCHEMA or 'default'})")
+elif _supabase_raw is not None:
+    print("DB: SUPABASE_DB_URL is set but EMPTY, falling back to " + ("Neon" if USE_PG else "SQLite"))
+else:
+    print("DB: " + ("Neon (SUPABASE_DB_URL not set)" if USE_PG else "local SQLite"))
+
 if ON_VERCEL and not USE_PG:
     # SQLite on Vercel would silently lose bookings — refuse loudly instead.
     raise RuntimeError("DATABASE_URL is not set. Connect a Postgres database (Neon) to this Vercel project.")
